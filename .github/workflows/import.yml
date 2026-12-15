@@ -1,0 +1,62 @@
+name: Import portfolio
+on:
+  push:
+    paths: ['.github/workflows/import.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Save static site and certificates
+        run: |
+          python3 - <<'PY'
+          import re, pathlib, urllib.parse as u, concurrent.futures as cf, requests, time
+          host='https://abhayfolio-bjea8ekc.manus.space/'
+          seen=set()
+          todo={'index.html'}
+          def fetch(path):
+              for i in range(3):
+                  r=requests.get(host+('' if path=='index.html' else path),timeout=60)
+                  if r.ok: break
+                  time.sleep(2)
+              print(path,r.status_code,len(r.content),flush=True)
+              if not r.ok: return set()
+              p=pathlib.Path(path)
+              data=r.content
+              found=set()
+              if p.suffix in ['.html','.js','.css','.json']:
+                  s=data.decode().replace(host,'./')
+                  if p.suffix=='.html' and 'Abhay' not in s: raise ValueError(s[:120])
+                  for m in re.finditer(r'''["'(]((?!//)[^'"()<>\n\\]{1,220}?\.(?:js|css|json|png|webp|jpe?g|pdf|svg|avif|ico|woff2?|ttf|gif|docx|mp4))(?:[?#][^'"()\s]*)?["')]''',s,re.I):
+                      raw=m[1]
+                      if ':' in raw: continue
+                      url=u.urljoin(host+(path if p.suffix=='.css' else ''),raw)
+                      if not url.startswith(host): continue
+                      rel=u.unquote(url[len(host):])
+                      if not rel or any(x.startswith('.') or not x for x in rel.split('/')): continue
+                      found.add(rel)
+                  s=re.sub(r'''(["'(])/(?!/)''',r'\1./',s) if p.suffix!='.css' else s
+                  data=s.encode()
+              elif b'<html' in data[:200].lower(): return set()
+              p.parent.mkdir(parents=True,exist_ok=True)
+              p.write_bytes(data)
+              return found
+          with cf.ThreadPoolExecutor(6) as pool:
+              while todo:
+                  seen.update(todo)
+                  if len(seen)>600: raise ValueError('Unexpected file count')
+                  todo=set().union(*pool.map(fetch,todo))-seen
+          print('Files:',len(seen))
+          assert pathlib.Path('index.html').exists()
+          PY
+          touch .nojekyll
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f -- .nojekyll index.html
+          git add .
+          git commit -m 'Publish Abhay Kumar portfolio and supporting assets'
+          git push
