@@ -106,7 +106,7 @@ let zoom = 1;
 const objectUrls = new Map();
 
 function escapeHtml(value = '') {
-  return String(value).replace(./[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
+  return String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 }
 function safeAsset(path) {
   if (typeof path !== 'string') return '';
@@ -263,7 +263,7 @@ document.querySelectorAll('.certificate-type').forEach((button) => {
 });
 certificateSearch?.addEventListener('input', filterRecords);
 document.addEventListener('keydown', (event) => {
-  if (event.key === './' && !event.ctrlKey && !event.metaKey && !['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName) && certificateSearch) {
+  if (event.key === '/' && !event.ctrlKey && !event.metaKey && !['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName) && certificateSearch) {
     event.preventDefault();
     certificateSearch.focus();
   }
@@ -357,7 +357,7 @@ document.querySelector('#certificate-upload-input')?.addEventListener('change', 
       id: `local-${crypto.randomUUID()}`,
       name: file.name,
       fileName: file.name,
-      title: file.name.replace(./\.[^.]+$/, '').replace(./[_-]+/g, ' '),
+      title: file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' '),
       issuer: '',
       year: '',
       category: 'New uploads',
